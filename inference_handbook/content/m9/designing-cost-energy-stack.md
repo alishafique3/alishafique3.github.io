@@ -8,7 +8,7 @@
 
 A SaaS company launching an AI assistant for enterprise customers:
 
-- **Target scale**: 100k monthly active users, 50M requests/month at steady state, 2× peak-to-average.
+- **Target scale**: 100k monthly active users, 100M requests/month at steady state, 2× peak-to-average.
 - **Workload shape**: 60 % short chat, 30 % medium QA, 10 % long summarization.
 - **SLO**: TTFT P99 ≤ 600 ms, TPOT P99 ≤ 50 ms.
 - **Budget**: &#36;25k/month for inference.
@@ -103,7 +103,7 @@ At the revised 12-replica average, each 2 × H100 drawing ~1,100 W:
 
 - Energy: 12 × 1,100 W × 730 hr = 9,636 kWh/month.
 - At &#36;0.10/kWh (included in GPU-hr price): matches math.
-- CO₂: at US average 400 gCO₂/kWh = 3.85 tonnes/month. Per-request: ~0.077 g.
+- CO₂: at US average 400 gCO₂/kWh = 3.85 tonnes/month. Per-request: ~0.038 g.
 
 Tokens-per-joule target (M9.4): 2–4 tokens/J for Llama 3.1 70B FP8 at production batch. Our fleet is in that range.
 

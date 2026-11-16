@@ -6,15 +6,17 @@
 
 ## The data-center GPU landscape (2026)
 
-| GPU | HBM | HBM BW | BF16 TFLOPs | FP8 TFLOPs | TDP |
+All TFLOPs numbers are **dense** (for stock LLM weights; 2:4-sparse numbers are 2× these but rarely apply to serving):
+
+| GPU | HBM | HBM BW | BF16 TFLOPs (dense) | FP8 TFLOPs (dense) | TDP |
 |---|---|---|---|---|---|
 | A100 80 GB | 80 GB | 2.0 TB/s | 312 | — | 400 W |
 | L40S | 48 GB | 0.9 TB/s | 362 | 733 | 350 W |
-| H100 SXM | 80 GB | 3.35 TB/s | 1,979 | 3,958 | 700 W |
-| H200 SXM | 141 GB | 4.8 TB/s | 1,979 | 3,958 | 700 W |
-| B200 | 180 GB | 8.0 TB/s | 4,500 | 9,000 | 1,000 W |
+| H100 SXM | 80 GB | 3.35 TB/s | 989 | 1,979 | 700 W |
+| H200 SXM | 141 GB | 4.8 TB/s | 989 | 1,979 | 700 W |
+| B200 | 192 GB | 8.0 TB/s | ~2,250 | ~4,500 (FP4: ~9,000) | 1,000 W |
 
-Two observations: (1) H200 is a **memory refresh** of H100 — same compute, +76% capacity, +43% bandwidth. It's a near drop-in replacement that immediately relieves memory pressure on 70B-class models. (2) B200 is a generational leap — 2.3× FP8 throughput and 2.4× bandwidth over H100 — and it introduces FP4 as a first-class dtype.
+Two observations: (1) H200 is a **memory refresh** of H100 — same compute, +76 % capacity, +43 % bandwidth. It's a near drop-in replacement that immediately relieves memory pressure on 70B-class models. (2) B200 is a generational leap — ~2.3× FP8 throughput and ~2.4× bandwidth over H100 — and it introduces FP4 as a first-class dtype.
 
 ## What lives in GPU memory during inference
 
@@ -54,7 +56,7 @@ Options:
 - 2 × H200 (282 GB total) — comfortable. TP = 2.
 - 2 × H100 (160 GB) — doesn't fit.
 - 4 × H100 (320 GB) — fits, TP = 4, more NVLink traffic.
-- 1 × B200 (180 GB) — just barely; no headroom for traffic spikes.
+- 1 × B200 (192 GB) — fits with ~8 GB headroom; tight for traffic spikes.
 - 2 × H100 + FP8 quantization (70 GB weights + ~40 GB KV + 4 GB) = 114 GB — fits with headroom; see [M4 Ch. 2](?module=m4&chapter=quantization-fundamentals).
 
 ## Pitfalls

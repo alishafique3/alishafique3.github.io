@@ -26,14 +26,14 @@ For decode at batch size $B$ (one new token per sequence):
 
 $$ \text{FLOPs} \approx 2 W B, \qquad \text{bytes} \approx W, \qquad \text{AI} \approx B $$
 
-An H100 has roughly 1,979 BF16 TFLOPs and 3.35 TB/s HBM3 bandwidth — a *ridge point* near 590 FLOPs/byte. Prefill at $s \gtrsim 600$ clears the ridge and the GPU runs flat-out doing math. Decode at bs = 1 sits far below and the GPU is idle waiting for HBM. Only large batches push decode toward the ridge, which is exactly why continuous batching exists (see [M6 Ch. 2](?module=m6&chapter=batching-scheduling)).
+An H100 SXM has roughly 989 TFLOPs dense BF16 (1,979 only with 2:4 structured sparsity, which stock LLM weights don't use) and 3.35 TB/s HBM3 — a *ridge point* near 295 FLOPs/byte. Prefill at $s \gtrsim 300$ clears the ridge and the GPU runs flat-out doing math. Decode at bs = 1 sits far below and the GPU is idle waiting for HBM. Only large batches push decode toward the ridge, which is exactly why continuous batching exists (see [M6 Ch. 2](?module=m6&chapter=batching-scheduling)).
 
 ## A worked example — Llama-3 70B on H100
 
 Prompt = 1,024 tokens, output = 256 tokens, dtype = BF16.
 
 - Weights: 70 B × 2 B = 140 GB. Does not fit on one H100 (80 GB) — you'll need TP=2 at minimum.
-- Prefill compute: 2 × 70B × 1024 ≈ 143 TFLOPs. At 50% of peak on 2×H100 (BF16), that's ≈ 72 ms — a realistic TTFT floor.
+- Prefill compute: 2 × 70B × 1024 ≈ 143 TFLOPs. At 50 % of dense peak on 2 × H100 BF16 (≈ 989 TFLOPs sustained), that's ≈ 145 ms — a realistic TTFT floor.
 - Decode per step (bs = 1): 2 × 70B × 1 = 140 GFLOPs, but 140 GB of weight traffic. At 3.35 TB/s per H100 and TP=2 reading in parallel, that's 140/6.7 ≈ 21 ms per token — a realistic TPOT floor at low batch.
 
 Doubling the batch to 4 drops cost per token nearly linearly (same weight read, 4× tokens) — the single biggest lever for decode throughput.

@@ -11,21 +11,21 @@
 | Registers (per thread) | ~0.25 KB each · 20 MB total on H100 | ~1 cycle | > 100 TB/s |
 | Shared memory / L1 (per SM) | ~228 KB (H100) | ~20 cycles | ~20 TB/s aggregate |
 | L2 cache (chip-wide) | 50 MB (H100) / 60 MB (H200) / 128 MB (B200) | ~200 cycles | ~10 TB/s |
-| HBM (device memory) | 80 GB (H100) / 141 GB (H200) / 180 GB (B200) | ~400 cycles | 3.35 / 4.8 / 8.0 TB/s |
+| HBM (device memory) | 80 GB (H100) / 141 GB (H200) / 192 GB (B200) | ~400 cycles | 3.35 / 4.8 / 8.0 TB/s |
 | CPU DRAM (via PCIe) | any | microseconds | 64 GB/s (PCIe 5.0 x16) |
 
 Each step down the tier list is roughly an order of magnitude more capacity and roughly an order of magnitude less bandwidth. All optimization work is about moving the *minimum* bytes up the hierarchy — ideally bringing weights to the SMs once and reusing them many times.
 
 ## The compute throughput
 
-Tensor-core throughput is quoted per precision. On an H100 SXM:
+Tensor-core throughput is quoted per precision. On an H100 SXM (dense numbers — the sparse "with 2:4 sparsity" figures are double, but stock LLM weights don't use structured sparsity):
 
 - FP64: 67 TFLOPs
 - FP32 / TF32: 494 TFLOPs
-- BF16 / FP16: 1,979 TFLOPs
-- FP8: 3,958 TFLOPs
+- BF16 / FP16: 989 TFLOPs
+- FP8: 1,979 TFLOPs
 
-Each halving of precision roughly doubles throughput on the same silicon. B200 adds FP4 at ~9,000 TFLOPs — another doubling.
+Each halving of precision roughly doubles throughput on the same silicon. B200 roughly doubles across the board — ~2,250 TFLOPs BF16 and ~4,500 TFLOPs FP8 dense — and adds native FP4 at ~9,000 TFLOPs dense.
 
 ## The ratio that decides your kernel's fate
 
@@ -37,13 +37,13 @@ And the hardware's **ridge point** as peak compute divided by peak bandwidth:
 
 $$ \text{Ridge} = \frac{\text{peak FLOPs}}{\text{peak bandwidth}} $$
 
-For H100 at bf16: &#36;1{,}979 \times 10^{12} / 3.35 \times 10^{12} \approx 590$ flops/byte. At fp8: ~1,180 flops/byte.
+For H100 at bf16 dense: $989 \times 10^{12} / 3.35 \times 10^{12} \approx 295$ flops/byte. At fp8 dense: ~590 flops/byte.
 
 If AI > ridge, the kernel is **compute-bound** — the GPU runs flat-out on tensor cores, HBM has slack. If AI < ridge, the kernel is **memory-bound** — tensor cores sit idle waiting for bytes.
 
 ## LLM kernels on the roofline
 
-- **Prefill matmul** at sequence length $s$: AI ≈ $s$. Above ~600 tokens on H100, compute-bound.
+- **Prefill matmul** at sequence length $s$: AI ≈ $s$. Above ~300 tokens on H100 BF16 (ridge ≈ 295), compute-bound.
 - **Decode matmul** at batch $B$: AI ≈ $B$. At $B = 1$, hopelessly memory-bound. At $B = 256$, approaching the ridge.
 - **Attention**: AI depends on sequence length and head dim; FlashAttention is the IO-aware rewrite that raises AI by tiling.
 - **Element-wise ops** (residual, layer norm, activation): AI ≈ 1. Always memory-bound. Fusion (M7.5) pays its rent here.

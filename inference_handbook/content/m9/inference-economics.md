@@ -24,7 +24,7 @@ Real production utilization is typically 40–70 %. The gap between measured thr
 
 ## Three operating points
 
-For a Llama 3.1 70B FP8 fleet on 2 × H100 at &#36;6/hr/GPU:
+For a Llama 3.1 70B FP8 fleet on 2 × H100 at &#36;3/hr/GPU (≈ &#36;6/hr for the pair, specialist cloud):
 
 | Operating point | Utilization | Effective &#36;/GPU-hr | Effective &#36;/M tokens |
 |---|---|---|---|

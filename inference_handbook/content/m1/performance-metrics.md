@@ -35,6 +35,12 @@ Capacity planning in a serious LLM service is sized to the RPS at which goodput 
 
 Means hide tail behavior. Always report P50, P95, and P99 for each latency metric. A fleet with P50 TTFT = 200 ms and P99 TTFT = 4 s is a fleet with a serious tail problem that the average will not reveal.
 
+## Pitfalls
+
+- **Benchmark-tool ITL inconsistency.** NVIDIA GenAI-Perf excludes TTFT from the ITL series; LLMPerf includes it. Same system, different reported "TPOT." Always check which convention your tool uses before comparing numbers across reports.
+- **Reporting means for latency SLOs.** Means hide the tail. On-call cares about P99, not average.
+- **Ignoring queue time in TTFT.** TTFT = queue + prefill. A fleet with short prefill but long queue has a TTFT problem that scaling the model engine won't fix.
+
 ## A minimal measurement sketch
 
 ```python
@@ -77,6 +83,7 @@ async def one_request(prompt, max_tokens=256):
 <li><a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin" target="_blank" rel="noreferrer">DistServe (OSDI 2024) — formalizes goodput for LLM serving</a></li>
 <li><a href="https://huggingface.co/docs/text-generation-inference/en/reference/metrics" target="_blank" rel="noreferrer">Hugging Face TGI — Metrics reference</a></li>
 <li><a href="https://mlcommons.org/en/inference-datacenter-v31/" target="_blank" rel="noreferrer">MLPerf Inference — Datacenter benchmark rules</a></li>
+<li><a href="https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html" target="_blank" rel="noreferrer">NVIDIA NIM Benchmarking — LLM metric definitions</a></li>
 </ul>
 </section>
 

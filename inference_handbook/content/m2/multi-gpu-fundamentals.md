@@ -52,7 +52,7 @@ Model: 140 GB bf16, 80 layers.
 - 2 × H200 (141 GB each): TP = 2. Fits comfortably; one AllReduce per block, ~1 ms each over NVLink. Simple, low-latency.
 - 4 × H100 (80 GB each): TP = 4. Two AllReduces per block, higher communication cost, more KV capacity available. Good for high-concurrency.
 - 8 × H100 across 2 nodes: TP = 4 within each node + PP = 2 across nodes. Weights live comfortably; pipeline bubble is the new cost.
-- 1 × B200 (180 GB): no sharding needed. Highest per-GPU throughput, highest per-GPU cost.
+- 1 × B200 (192 GB): no sharding needed. Highest per-GPU throughput, highest per-GPU cost.
 
 ## Pitfalls
 

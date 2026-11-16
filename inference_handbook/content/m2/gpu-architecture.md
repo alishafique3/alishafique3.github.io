@@ -6,7 +6,7 @@
 
 ## What a GPU physically is
 
-A modern data-center GPU is a die carrying hundreds of nearly-identical compute units called **Streaming Multiprocessors** (SMs), surrounded by stacks of **HBM** (High-Bandwidth Memory) connected by a very wide bus. An H100 has 132 SMs and 80 GB HBM3. A B200 has 160 SMs and 180 GB HBM3e.
+A modern data-center GPU is a die carrying hundreds of nearly-identical compute units called **Streaming Multiprocessors** (SMs), surrounded by stacks of **HBM** (High-Bandwidth Memory) connected by a very wide bus. An H100 SXM has 132 SMs and 80 GB HBM3. A B200 has 160 SMs (across two reticle-sized dies connected by NV-HBI) and 192 GB HBM3e.
 
 Each SM has:
 
@@ -27,7 +27,7 @@ GPU programming is hierarchical:
 
 ## Tensor Cores — the engine of LLM inference
 
-A tensor core executes a fused matmul-accumulate: $D = A \times B + C$ on small matrices in one cycle. On H100 at bf16, each SM delivers ~500 TFLOPs; the whole GPU hits 1,979 TFLOPs sustained. At fp8 the same silicon reaches 3,958 TFLOPs; B200 doubles that again, and introduces fp4 at 9,000 TFLOPs.
+A tensor core executes a fused matmul-accumulate: $D = A \times B + C$ on small matrices in one cycle. On H100 SXM, dense tensor-core throughput is ~989 TFLOPs BF16 and ~1,979 TFLOPs FP8 (double those with 2:4 structured sparsity, which stock LLM weights don't use). B200 roughly doubles both — ~2,250 TFLOPs BF16 and ~4,500 TFLOPs FP8 dense — and introduces native FP4 at ~9,000 TFLOPs dense, which is the Blackwell headline for inference.
 
 Attention and feed-forward kernels are rewritten to be tensor-core friendly — specific tile shapes, specific precisions. This is why "just use fp16" sometimes runs slower than bf16 even on identical hardware: tensor-core pathways favor the native precision for that generation.
 

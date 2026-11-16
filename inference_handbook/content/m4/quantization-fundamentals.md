@@ -36,7 +36,7 @@ Weights are almost always symmetric (centered). Activations are commonly asymmet
 ## The bit widths that matter in 2026
 
 - **INT8** — classic; well supported on Ampere+. Quality loss: typically < 1 %.
-- **FP8** — first-class on Hopper and Blackwell. Two sub-formats: E4M3 (wider range) and E5M2 (wider precision). Quality loss: < 0.5 %.
+- **FP8** — first-class on Hopper and Blackwell. Two sub-formats: E4M3 (4 exp, 3 mantissa bits — more precision, used for forward-pass weights and activations) and E5M2 (5 exp, 2 mantissa bits — more range, used for backward-pass gradients during training). Quality loss on inference: < 0.5 %.
 - **INT4** — the de facto open-source "small" quantization. AWQ and GPTQ both target int4 weight-only. Quality loss: 0.5–1.5 % with good methods.
 - **FP4** — Blackwell-native. 2 × throughput of FP8 on B200. Methods still maturing.
 

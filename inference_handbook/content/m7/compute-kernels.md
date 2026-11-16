@@ -91,7 +91,7 @@ Not a compute kernel but a communication kernel. Covered in M2.5. In profiling i
 <ul class="refs">
 <li><a href="https://developer.nvidia.com/cublas" target="_blank" rel="noreferrer">NVIDIA cuBLAS</a></li>
 <li><a href="https://github.com/Dao-AILab/flash-attention" target="_blank" rel="noreferrer">Dao-AILab — FlashAttention repository</a></li>
-<li><a href="https://arxiv.org/abs/2108.12409" target="_blank" rel="noreferrer">Press et al. — GLU Variants Improve Transformer (SwiGLU)</a></li>
+<li><a href="https://arxiv.org/abs/2002.05202" target="_blank" rel="noreferrer">Shazeer — GLU Variants Improve Transformer (SwiGLU)</a></li>
 </ul>
 </section>
 

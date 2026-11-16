@@ -12,13 +12,15 @@
 
 ## Intra-node fabric
 
-| Fabric | Bandwidth (per direction) | Notes |
-|---|---|---|
-| PCIe 5.0 x16 | 63 GB/s | Baseline on consumer boards & some cheap servers |
-| PCIe 6.0 x16 | 128 GB/s | Emerging on 2026 platforms |
-| NVLink 3 (A100) | 300 GB/s aggregate | 12 links × 25 GB/s |
-| NVLink 4 (H100) | 450 GB/s aggregate | 18 links × 25 GB/s |
-| NVLink 5 (B200) | 900 GB/s aggregate | 18 links × 50 GB/s |
+Per-GPU bandwidth, per direction (NVIDIA datasheets quote the *bidirectional aggregate*, which is 2× these numbers):
+
+| Fabric | Per-direction per GPU | Bidirectional aggregate | Notes |
+|---|---|---|---|
+| PCIe 5.0 x16 | 63 GB/s | 126 GB/s | Baseline on consumer boards & some cheap servers |
+| PCIe 6.0 x16 | 128 GB/s | 256 GB/s | Emerging on 2026 platforms |
+| NVLink 3 (A100) | 300 GB/s | 600 GB/s | 12 links × 25 GB/s per direction |
+| NVLink 4 (H100 / H200) | 450 GB/s | 900 GB/s | 18 links × 25 GB/s per direction |
+| NVLink 5 (B200) | 900 GB/s | 1.8 TB/s | 18 links × 50 GB/s per direction |
 
 The practical gap: NVLink is ~5–15 × PCIe. For any TP-sharded model, you want NVLink. PCIe-only multi-GPU is viable only for pipeline or data parallelism, where cross-GPU traffic is sparse.
 

@@ -51,9 +51,11 @@ The point: you did not guess. You measured, mapped to a class, and the fix was t
 
 ## What peak numbers you need in your head
 
-- H100: 1,979 TF BF16 / 3,958 TF FP8 / 3.35 TB/s HBM → ridge ~590 (bf16) or ~1180 (fp8) flops/byte
-- H200: same compute, 4.8 TB/s HBM → ridge ~412 (bf16) or ~824 (fp8) — decode-friendly
-- B200: 4,500 TF BF16 / 9,000 TF FP8 / 8.0 TB/s → ridge ~563 (bf16) or ~1125 (fp8)
+All dense (stock LLM weights; 2:4-sparse numbers are 2× these but rarely apply):
+
+- H100: 989 TF BF16 / 1,979 TF FP8 / 3.35 TB/s HBM → ridge ~295 (bf16) or ~590 (fp8) flops/byte
+- H200: same compute, 4.8 TB/s HBM → ridge ~206 (bf16) or ~412 (fp8) — decode-friendly
+- B200: ~2,250 TF BF16 / ~4,500 TF FP8 / ~9,000 TF FP4 / 8.0 TB/s → ridge ~281 (bf16) or ~563 (fp8)
 
 Lower ridge = lenient on memory-bound kernels. H200's lower ridge is exactly why it beats H100 at decode despite identical TFLOPs.
 
