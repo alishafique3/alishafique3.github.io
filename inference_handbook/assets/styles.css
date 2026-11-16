@@ -548,6 +548,39 @@ a { color: inherit; text-decoration: none; }
   display: block;
 }
 
+/* ----- Edit this page link (bottom of each chapter) ----- */
+.edit-page-wrap {
+  margin: 2.5rem 0 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.edit-page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--color-text-tertiary);
+  text-decoration: none;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.edit-page-link:hover,
+.edit-page-link:focus {
+  color: var(--color-accent-blue);
+  background: var(--color-surface-hover);
+}
+
+.edit-page-link svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 /* Hide the "Copy" text — icon-only button, cleaner look */
 .content pre .copy-btn .copy-btn-label { display: none; }
 

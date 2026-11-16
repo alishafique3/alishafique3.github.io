@@ -234,6 +234,7 @@
         pre.appendChild(label);
       });
       injectCopyButtons();      // idempotent
+      injectEditLink(article, page);
     } catch (e) {
       article.innerHTML = `<p>Error loading chapter: ${escapeHTML(e.message)}</p>`;
     }
@@ -287,6 +288,23 @@
       if (!lang) return;
       code.classList.add("language-" + lang);
     });
+  }
+
+  // Per-chapter: append "Edit this page" link at the bottom of the rendered article.
+  function injectEditLink(article, page) {
+    if (!article || !page) return;
+    if (article.querySelector(".edit-page-link")) return;
+    const url = `https://github.com/alishafique3/alishafique3.github.io/edit/main/inference_handbook/content/${page.module}/${page.chapter}.md`;
+    const wrap = document.createElement("div");
+    wrap.className = "edit-page-wrap";
+    wrap.innerHTML =
+      '<a class="edit-page-link" target="_blank" rel="noreferrer noopener" href="' + url + '">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>' +
+      '</svg>' +
+      '<span>Edit this page</span>' +
+      '</a>';
+    article.appendChild(wrap);
   }
 
   // One-time at boot: add a Copy button to every code block.
