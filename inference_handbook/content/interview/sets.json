@@ -1,0 +1,82 @@
+{
+  "sets": [
+    {
+      "id": 1,
+      "title": "Set 1 — Foundations of Inference Serving",
+      "blurb": "Prefill vs decode, the KV cache, batching, parallelism, SLOs, and one serving design round. Eight questions.",
+      "cards": [
+        {
+          "q": "Why is decode memory-bound and prefill compute-bound?",
+          "a": "Prefill forwards a long sequence through the model once — the matmuls have large inner dimensions, arithmetic intensity is high, and the GPU's compute throughput is the bottleneck. Decode forwards one token at a time against the full key-value cache — each step reads the entire weight matrix from HBM to compute a tiny matmul, so memory bandwidth dominates. This is why batching decode gives near-linear throughput wins (one weight read serves N users) while batching prefill mostly saturates compute faster.",
+          "tags": ["#concepts", "#decode", "#prefill"],
+          "refs": [
+            { "label": "Prefill and decode", "href": "?module=m1&chapter=prefill-and-decode" },
+            { "label": "Performance bottlenecks", "href": "?module=m2&chapter=performance-bottlenecks" }
+          ]
+        },
+        {
+          "q": "What is the KV cache, and why can't it be shared across arbitrary requests?",
+          "a": "The KV cache stores the key and value tensors for every token the model has already processed, so that each decode step only computes K/V for the new token and attends against the stored ones. It can only be shared across requests when their prefixes are token-for-token identical — K/V at position i was computed by the attention layers using all prior tokens as input, and a one-token divergence changes every downstream K/V. This is why prefix caching works for repeated chat system prompts but not for 'similar' prompts.",
+          "tags": ["#concepts", "#kv"],
+          "refs": [
+            { "label": "KV cache and paged attention", "href": "?module=m6&chapter=kv-cache-paged" }
+          ]
+        },
+        {
+          "q": "What does PagedAttention actually do?",
+          "a": "It solves KV-cache fragmentation. Classical serving engines pre-allocate one contiguous KV buffer per request sized to max_tokens; anything less is wasted VRAM. PagedAttention breaks KV into fixed-size blocks (typically 16 tokens), stores them in a shared pool, and lets each sequence hold a block table pointing into whatever physical blocks are free. The attention kernel reads through the block table in one CUDA call instead of a contiguous tensor. Result: 2–4× more concurrent requests on the same GPU because no KV memory is held in reserve.",
+          "tags": ["#concepts", "#kv", "#serving"],
+          "refs": [
+            { "label": "KV cache and paged attention", "href": "?module=m6&chapter=kv-cache-paged" }
+          ]
+        },
+        {
+          "q": "Continuous vs static batching — what breaks static batching?",
+          "a": "Static batches hold every request in its batch slot until the slowest one finishes. If one user asks for 2k tokens and seven ask for 50, the seven short requests sit idle for 95% of the batch's lifetime. Continuous batching admits new requests at every decode step and retires finished ones immediately, so the GPU is never spinning on stopped sequences. The teaching headline: static wins on peak throughput if all requests finish together; continuous wins on everything a real workload looks like.",
+          "tags": ["#concepts", "#batching"],
+          "refs": [
+            { "label": "Batching and scheduling", "href": "?module=m6&chapter=batching-scheduling" }
+          ]
+        },
+        {
+          "q": "When does tensor parallelism beat pipeline parallelism?",
+          "a": "Tensor parallelism (TP) splits each matmul across GPUs with an AllReduce per transformer block, so it pays NVLink/NVSwitch bandwidth every layer. Pipeline parallelism (PP) splits the model into stages run on different GPUs with a single send between stages. Rules of thumb: TP is faster when GPUs are NVLink-connected (H100 NVLink is ~900 GB/s) because the AllReduce is cheap. PP is better when you are stuck on PCIe (~64 GB/s) or spanning nodes without a fast interconnect, but it introduces pipeline bubbles at prefill. For >1 node, use TP within a node and PP across nodes.",
+          "tags": ["#concepts", "#parallelism"],
+          "refs": [
+            { "label": "Multi-GPU fundamentals", "href": "?module=m2&chapter=multi-gpu-fundamentals" },
+            { "label": "Distributed parallelism", "href": "?module=m6&chapter=distributed-parallelism" }
+          ]
+        },
+        {
+          "q": "What is TTFT vs TPOT, and which one does your product care about?",
+          "a": "TTFT is time-to-first-token — how long before the user sees anything. TPOT is time-per-output-token — how fast the stream progresses after that. Chat products are TTFT-sensitive (users abandon above ~500 ms). Agents and summarisation are TPOT-sensitive (they wait for the full response anyway, so total wall time dominates, which is TPOT × output length). These are different SLOs with different tuning knobs: TTFT fights prefill latency and queueing; TPOT fights decode batching and KV pressure.",
+          "tags": ["#concepts", "#slo"],
+          "refs": [
+            { "label": "Performance metrics", "href": "?module=m1&chapter=performance-metrics" },
+            { "label": "Load testing and SLO", "href": "?module=m8&chapter=load-testing-slo" }
+          ]
+        },
+        {
+          "q": "Design a chat API that serves 10k concurrent users on a 70B model.",
+          "a": "Pick model and precision first (70B at INT4 fits on a single H100; FP16 does not). Choose a serving engine (vLLM, SGLang, TensorRT-LLM) and justify by batched-decode kernels and PagedAttention. Capacity-plan: compute TTFT and TPOT budgets, derive per-GPU concurrency from TPOT and batch size, derive GPU count from throughput and target RPS. Cover load balancing and session affinity for KV reuse. Mention preemption under KV pressure. Follow-ups to expect: P99 TTFT budget of 400 ms, average output 500 tokens, scaling to 100k concurrent.",
+          "tags": ["#design", "#capacity", "#serving"],
+          "refs": [
+            { "label": "GPU selection", "href": "?module=m3&chapter=gpu-selection-memory" },
+            { "label": "Capacity planning", "href": "?module=m3&chapter=capacity-planning" },
+            { "label": "Batching and scheduling", "href": "?module=m6&chapter=batching-scheduling" }
+          ]
+        },
+        {
+          "q": "A customer reports P99 TTFT spiking to 2 s under load. How do you debug?",
+          "a": "Separate TTFT (prefill) from TPOT (decode). Check queueing: is the engine admitting new requests late? Check prefill length: is a long-prompt request stuck at the front of the queue? Check KV pressure: are decodes being preempted into chunked prefill? Look at the per-step batch size histogram: is the decode batch collapsing under load? Check hardware: GPU utilisation, SM occupancy, HBM bandwidth. Only after exhausting those do you reach for the sampler or the tokenizer.",
+          "tags": ["#design", "#debugging", "#slo"],
+          "refs": [
+            { "label": "Performance metrics", "href": "?module=m1&chapter=performance-metrics" },
+            { "label": "Observability", "href": "?module=m8&chapter=observability" },
+            { "label": "KV cache and paged attention", "href": "?module=m6&chapter=kv-cache-paged" }
+          ]
+        }
+      ]
+    }
+  ]
+}

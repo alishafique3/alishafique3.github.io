@@ -93,9 +93,8 @@
     { id: "research/2026", module: "research", chapter: "2026", title: "What's Happening in Research — 2026" },
 
     // ----- Interview / Design Questions -----
-    { id: "interview/system-design", module: "interview", chapter: "system-design", title: "Interview — System Design" },
-    { id: "interview/coding",        module: "interview", chapter: "coding",        title: "Interview — Coding" },
-    { id: "interview/concepts",      module: "interview", chapter: "concepts",      title: "Interview — Concepts & Tradeoffs" },
+    { id: "interview/set-1",     module: "interview", chapter: "set-1",     title: "Interview — Set 1" },
+    { id: "interview/flashcards", module: "interview", chapter: "flashcards", title: "Interview — FlashCards" },
   ];
 
   const MODULES = [
@@ -177,9 +176,8 @@
     "m9/cost-energy-scheduling",
     "m9/designing-cost-energy-stack",
     "research/2026",
-    "interview/system-design",
-    "interview/coding",
-    "interview/concepts",
+    "interview/set-1",
+    "interview/flashcards",
   ]);
 
   const mdCache = {};   // page.id -> true once rendered
@@ -254,8 +252,151 @@
     }
   }
 
+  // ------------------------------------------------------------------ INTERVIEW
+
+  let _interviewSetsPromise = null;
+  function loadInterviewSets() {
+    if (!_interviewSetsPromise) {
+      _interviewSetsPromise = fetch("content/interview/sets.json", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : { sets: [] }))
+        .catch(() => ({ sets: [] }));
+    }
+    return _interviewSetsPromise;
+  }
+
+  function escHTML(s) {
+    return String(s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function cardTagsHTML(tags) {
+    if (!tags || !tags.length) return "";
+    return `<p class="interview-tags">${tags.map((t) => `<span class="research-tag">${escHTML(t)}</span>`).join(" ")}</p>`;
+  }
+
+  function cardRefsHTML(refs) {
+    if (!refs || !refs.length) return "";
+    return `<p class="interview-refs">Handbook: ${refs
+      .map((r) => `<a href="${escHTML(r.href)}">${escHTML(r.label)}</a>`)
+      .join(" · ")}</p>`;
+  }
+
+  function renderInterviewSetList(root, setId, data) {
+    const set = (data.sets || []).find((s) => Number(s.id) === Number(setId));
+    if (!set) { root.innerHTML = "<p>Set not found.</p>"; return; }
+
+    const items = set.cards.map((c, i) => `
+      <li class="interview-item">
+        <h3 class="interview-q">${i + 1}. ${escHTML(c.q)}</h3>
+        ${cardTagsHTML(c.tags)}
+        <p class="interview-a">${escHTML(c.a)}</p>
+        ${cardRefsHTML(c.refs)}
+      </li>
+    `).join("");
+
+    root.innerHTML = `
+      <p class="interview-blurb">${escHTML(set.blurb || "")}</p>
+      <ol class="interview-list">${items}</ol>
+    `;
+  }
+
+  function renderFlashcards(root, data) {
+    const cards = (data.sets || []).flatMap((s) =>
+      (s.cards || []).map((c) => ({ ...c, setId: s.id }))
+    );
+    if (!cards.length) { root.innerHTML = "<p>No cards available.</p>"; return; }
+
+    root.innerHTML = `
+      <div class="flashcard-stage">
+        <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Flip card">
+          <div class="flashcard-inner">
+            <div class="flashcard-face flashcard-front"></div>
+            <div class="flashcard-face flashcard-back"></div>
+          </div>
+        </div>
+      </div>
+      <div class="flashcard-controls">
+        <button type="button" class="flashcard-btn" id="fc-prev" aria-label="Previous card">◀ Prev</button>
+        <span class="flashcard-counter" id="fc-counter">1 / ${cards.length}</span>
+        <button type="button" class="flashcard-btn" id="fc-next" aria-label="Next card">Next ▶</button>
+      </div>
+    `;
+
+    const card    = root.querySelector("#flashcard");
+    const front   = root.querySelector(".flashcard-front");
+    const back    = root.querySelector(".flashcard-back");
+    const counter = root.querySelector("#fc-counter");
+    const prev    = root.querySelector("#fc-prev");
+    const next    = root.querySelector("#fc-next");
+
+    let idx = 0;
+    function paint() {
+      const c = cards[idx];
+      front.innerHTML = `
+        <div class="flashcard-meta">Set ${escHTML(c.setId)} · Question ${idx + 1} of ${cards.length}</div>
+        <div class="flashcard-q">${escHTML(c.q)}</div>
+        ${cardTagsHTML(c.tags)}
+        <div class="flashcard-hint">Click to reveal</div>
+      `;
+      back.innerHTML = `
+        <div class="flashcard-meta">Set ${escHTML(c.setId)} · Answer ${idx + 1} of ${cards.length}</div>
+        <div class="flashcard-a">${escHTML(c.a)}</div>
+        ${cardRefsHTML(c.refs)}
+      `;
+      counter.textContent = `${idx + 1} / ${cards.length}`;
+      card.classList.remove("is-flipped");
+    }
+    function go(delta) {
+      idx = (idx + delta + cards.length) % cards.length;
+      paint();
+    }
+
+    card.addEventListener("click", () => card.classList.toggle("is-flipped"));
+    card.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); card.classList.toggle("is-flipped"); }
+    });
+    prev.addEventListener("click", () => go(-1));
+    next.addEventListener("click", () => go(+1));
+
+    // Arrow-key navigation when any part of the stage is focused or when
+    // the flashcards container is on screen and nothing else has focus.
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft")  { e.preventDefault(); go(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); go(+1); }
+    });
+    // Also capture arrow keys globally while this page is active.
+    root._flashKeyHandler = (e) => {
+      if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (e.key === "ArrowLeft")  { e.preventDefault(); go(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); go(+1); }
+    };
+    document.addEventListener("keydown", root._flashKeyHandler);
+
+    paint();
+  }
+
+  async function ensureInterviewRendered(page) {
+    if (page.module !== "interview") return;
+    const article = document.querySelector(`.content article[data-page="${page.id}"]`);
+    if (!article) return;
+    const data = await loadInterviewSets();
+
+    const setRoot = article.querySelector("#interview-set-root");
+    if (setRoot && !setRoot._rendered) {
+      renderInterviewSetList(setRoot, setRoot.dataset.set || "1", data);
+      setRoot._rendered = true;
+    }
+    const fcRoot = article.querySelector("#flashcards-root");
+    if (fcRoot && !fcRoot._rendered) {
+      renderFlashcards(fcRoot, data);
+      fcRoot._rendered = true;
+    }
+  }
+
   async function activatePage(page) {
     await ensureMarkdownLoaded(page);
+    await ensureInterviewRendered(page);
 
     document.querySelectorAll(".content article").forEach((el) => {
       el.classList.toggle("is-active", el.dataset.page === page.id);
