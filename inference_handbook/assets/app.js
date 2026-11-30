@@ -88,6 +88,14 @@
     { id: "m9/power-energy-optimization", module: "m9", chapter: "power-energy-optimization", title: "GPU Power and Energy Optimization" },
     { id: "m9/cost-energy-scheduling", module: "m9", chapter: "cost-energy-scheduling", title: "Cost-Aware and Energy-Aware Inference Scheduling" },
     { id: "m9/designing-cost-energy-stack", module: "m9", chapter: "designing-cost-energy-stack", title: "Designing a Cost- and Energy-Efficient Inference Stack" },
+
+    // ----- Research — running log, split by year -----
+    { id: "research/2026", module: "research", chapter: "2026", title: "What's Happening in Research — 2026" },
+
+    // ----- Interview / Design Questions -----
+    { id: "interview/system-design", module: "interview", chapter: "system-design", title: "Interview — System Design" },
+    { id: "interview/coding",        module: "interview", chapter: "coding",        title: "Interview — Coding" },
+    { id: "interview/concepts",      module: "interview", chapter: "concepts",      title: "Interview — Concepts & Tradeoffs" },
   ];
 
   const MODULES = [
@@ -100,6 +108,8 @@
     { id: "m7", title: "Module 7 — GPU Kernel Optimization" },
     { id: "m8", title: "Module 8 — Production Operations and Load Testing" },
     { id: "m9", title: "Module 9 — Cost & Energy-Efficient Inference" },
+    { id: "research", title: "What's Happening in Research" },
+    { id: "interview", title: "Interview / Design Questions" },
   ];
 
   // Chapters whose content lives in a .md file under content/<module>/<chapter>.md
@@ -166,6 +176,10 @@
     "m9/power-energy-optimization",
     "m9/cost-energy-scheduling",
     "m9/designing-cost-energy-stack",
+    "research/2026",
+    "interview/system-design",
+    "interview/coding",
+    "interview/concepts",
   ]);
 
   const mdCache = {};   // page.id -> true once rendered
