@@ -169,6 +169,41 @@ a { color: inherit; text-decoration: none; }
 
 .gh-link svg { display: block; }
 
+/* Compact vertical pill: icon left, repo name + star/fork counts stacked right */
+.gh-pill {
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  line-height: 1.1;
+}
+.gh-pill-icon { flex-shrink: 0; }
+.gh-pill-body {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.gh-pill-name {
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gh-pill-stats {
+  display: inline-flex;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+.gh-pill-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.gh-pill-stat svg { display: inline-block; }
+
 /* -------------------------------------------------------------------------- */
 /*   Layout  —  3-column                                                      */
 /* -------------------------------------------------------------------------- */
@@ -1218,4 +1253,85 @@ a { color: inherit; text-decoration: none; }
   color: var(--color-text-secondary);
   min-width: 4ch;
   text-align: center;
+}
+
+/* ------------------------------------------------------ MCQS */
+.mcq-score {
+  position: sticky;
+  top: 0;
+  background: var(--color-bg);
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+  z-index: 5;
+}
+.mcq-list { list-style: none; padding: 0; margin: 0; }
+.mcq-item {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.mcq-item:first-child { border-top: 0; padding-top: 0; }
+.mcq-q {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+.mcq-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+.mcq-option {
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-size: 0.95rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.mcq-option:hover:not(:disabled) {
+  background: var(--color-bg-elevated, rgba(0,0,0,0.03));
+  border-color: var(--color-accent, #4a90e2);
+}
+.mcq-option:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+.mcq-option.is-correct {
+  background: rgba(46, 160, 67, 0.12);
+  border-color: rgba(46, 160, 67, 0.7);
+  color: inherit;
+}
+.mcq-option.is-wrong {
+  background: rgba(218, 54, 51, 0.12);
+  border-color: rgba(218, 54, 51, 0.7);
+  color: inherit;
+}
+.mcq-explain {
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated, rgba(0,0,0,0.02));
+  border-radius: 0 6px 6px 0;
+}
+.mcq-verdict {
+  margin: 0 0 0.3rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.mcq-verdict.is-correct { color: #2ea043; }
+.mcq-verdict.is-wrong   { color: #da3633; }
+.mcq-explain-body {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
 }

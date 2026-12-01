@@ -93,7 +93,8 @@
     { id: "research/2026", module: "research", chapter: "2026", title: "What's Happening in Research — 2026" },
 
     // ----- Interview / Design Questions -----
-    { id: "interview/set-1",     module: "interview", chapter: "set-1",     title: "Interview — Set 1" },
+    { id: "interview/set-1",     module: "interview", chapter: "set-1",     title: "Interview — Q&A" },
+    { id: "interview/mcqs",      module: "interview", chapter: "mcqs",      title: "Interview — MCQs" },
     { id: "interview/flashcards", module: "interview", chapter: "flashcards", title: "Interview — FlashCards" },
   ];
 
@@ -177,6 +178,7 @@
     "m9/designing-cost-energy-stack",
     "research/2026",
     "interview/set-1",
+    "interview/mcqs",
     "interview/flashcards",
   ]);
 
@@ -262,6 +264,16 @@
         .catch(() => ({ sets: [] }));
     }
     return _interviewSetsPromise;
+  }
+
+  let _mcqsPromise = null;
+  function loadMCQs() {
+    if (!_mcqsPromise) {
+      _mcqsPromise = fetch("content/interview/mcqs.json", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : { questions: [] }))
+        .catch(() => ({ questions: [] }));
+    }
+    return _mcqsPromise;
   }
 
   function escHTML(s) {
@@ -376,21 +388,105 @@
     paint();
   }
 
+  function renderMCQs(root, data) {
+    const questions = Array.isArray(data.questions) ? data.questions : [];
+    if (!questions.length) {
+      root.innerHTML = `<p>No MCQs available.</p>`;
+      return;
+    }
+
+    const state = { answered: new Array(questions.length).fill(null), correct: 0 };
+
+    const scoreHTML = () =>
+      `<div class="mcq-score" id="mcq-score">Score: ${state.correct} / ${
+        state.answered.filter((a) => a !== null).length
+      } answered (of ${questions.length})</div>`;
+
+    const questionHTML = (q, qi) => {
+      const opts = q.options
+        .map(
+          (opt, oi) =>
+            `<button type="button" class="mcq-option" data-qi="${qi}" data-oi="${oi}">${escHTML(opt)}</button>`
+        )
+        .join("");
+      const tags =
+        q.tags && q.tags.length
+          ? `<p class="interview-tags">${q.tags
+              .map((t) => `<span class="research-tag">${escHTML(t)}</span>`)
+              .join(" ")}</p>`
+          : "";
+      return `
+        <li class="mcq-item" data-q="${qi}">
+          <h3 class="mcq-q">${qi + 1}. ${escHTML(q.q)}</h3>
+          ${tags}
+          <div class="mcq-options">${opts}</div>
+          <div class="mcq-explain" id="mcq-explain-${qi}" hidden></div>
+        </li>`;
+    };
+
+    root.innerHTML = `
+      ${scoreHTML()}
+      <ol class="mcq-list">${questions.map(questionHTML).join("")}</ol>
+    `;
+
+    const scoreEl = root.querySelector("#mcq-score");
+
+    root.querySelectorAll(".mcq-option").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const qi = Number(btn.dataset.qi);
+        const oi = Number(btn.dataset.oi);
+        if (state.answered[qi] !== null) return; // locked
+
+        const q = questions[qi];
+        const isCorrect = oi === q.correct;
+        state.answered[qi] = oi;
+        if (isCorrect) state.correct += 1;
+
+        const item = root.querySelector(`.mcq-item[data-q="${qi}"]`);
+        item.querySelectorAll(".mcq-option").forEach((b, idx) => {
+          b.disabled = true;
+          if (idx === q.correct) b.classList.add("is-correct");
+          if (idx === oi && !isCorrect) b.classList.add("is-wrong");
+        });
+
+        const explain = root.querySelector(`#mcq-explain-${qi}`);
+        explain.innerHTML = `
+          <p class="mcq-verdict ${isCorrect ? "is-correct" : "is-wrong"}">
+            ${isCorrect ? "Correct." : "Not quite."}
+          </p>
+          <p class="mcq-explain-body">${escHTML(q.explain || "")}</p>
+        `;
+        explain.hidden = false;
+
+        scoreEl.textContent = `Score: ${state.correct} / ${state.answered.filter(
+          (a) => a !== null
+        ).length} answered (of ${questions.length})`;
+      });
+    });
+  }
+
   async function ensureInterviewRendered(page) {
     if (page.module !== "interview") return;
     const article = document.querySelector(`.content article[data-page="${page.id}"]`);
     if (!article) return;
-    const data = await loadInterviewSets();
 
     const setRoot = article.querySelector("#interview-set-root");
     if (setRoot && !setRoot._rendered) {
+      const data = await loadInterviewSets();
       renderInterviewSetList(setRoot, setRoot.dataset.set || "1", data);
       setRoot._rendered = true;
     }
     const fcRoot = article.querySelector("#flashcards-root");
     if (fcRoot && !fcRoot._rendered) {
+      const data = await loadInterviewSets();
       renderFlashcards(fcRoot, data);
       fcRoot._rendered = true;
+    }
+    const mcqRoot = article.querySelector("#mcqs-root");
+    if (mcqRoot && !mcqRoot._rendered) {
+      const mcqs = await loadMCQs();
+      renderMCQs(mcqRoot, mcqs);
+      mcqRoot._rendered = true;
     }
   }
 

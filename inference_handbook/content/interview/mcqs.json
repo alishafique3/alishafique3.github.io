@@ -1,0 +1,126 @@
+{
+  "title": "MCQs — Inference Serving Fundamentals",
+  "blurb": "Ten multiple-choice questions on prefill vs decode, the KV cache, batching, quantization, and speculative decoding. Pick one answer per question; your score updates as you go.",
+  "questions": [
+    {
+      "q": "During decode, what dominates the per-token latency on a modern GPU?",
+      "options": [
+        "FLOPs for the attention matmul against the KV cache",
+        "Reading the model weights from HBM into the SMs",
+        "Launching the CUDA kernel for each attention head",
+        "CPU-GPU PCIe transfer of the sampled token"
+      ],
+      "correct": 1,
+      "explain": "Decode does a tiny matmul per step (hidden × hidden) but still needs the full weight matrix loaded from HBM every token. Decode is memory-bandwidth bound; prefill is compute bound because its activation has a long sequence dimension.",
+      "tags": ["#decode", "#roofline"]
+    },
+    {
+      "q": "What problem does PagedAttention primarily solve?",
+      "options": [
+        "Slow prefill on long prompts",
+        "KV cache memory fragmentation",
+        "Tokenizer overhead on short requests",
+        "Gradient synchronization across GPUs"
+      ],
+      "correct": 1,
+      "explain": "Classical serving engines reserved a contiguous KV buffer per request sized to max_tokens, wasting VRAM. PagedAttention breaks KV into fixed-size blocks (typically 16 tokens) stored in a shared pool and indexed by a per-request block table. Result: 2–4× more concurrent requests on the same GPU.",
+      "tags": ["#kv", "#serving"]
+    },
+    {
+      "q": "In continuous batching (for example vLLM), when does a new request join the running batch?",
+      "options": [
+        "Only at the start of the next prefill step",
+        "At the next scheduler tick, as soon as a slot is free",
+        "Only after all requests currently decoding finish",
+        "Never — batch composition is fixed at launch"
+      ],
+      "correct": 1,
+      "explain": "Continuous batching admits new requests on step boundaries rather than waiting for the whole batch to finish. A finished request leaves immediately, its slot frees up, and the scheduler can admit a waiting request at the next decode step.",
+      "tags": ["#batching", "#serving"]
+    },
+    {
+      "q": "A W4A16 GPTQ model loses most of its quantization speedup on prefill. Why?",
+      "options": [
+        "Prefill does not use the weights at all",
+        "Prefill is compute bound, so a 4× weight-byte reduction does not help FLOPs",
+        "GPTQ only touches attention weights, not MLP",
+        "The quantizer runs in FP32 during prefill"
+      ],
+      "correct": 1,
+      "explain": "W4A16 saves HBM bandwidth by storing weights in INT4, but the actual GEMM still runs in FP16 (the kernel dequantises on the fly). Decode is bandwidth bound and benefits a lot; prefill is compute bound and does not. To speed prefill you need W4A4 on hardware with native 4-bit compute (FP4 on Blackwell).",
+      "tags": ["#quantization", "#bottlenecks"]
+    },
+    {
+      "q": "What does TTFT measure?",
+      "options": [
+        "Total end-to-end request latency",
+        "Time from request arrival to the first output token leaving the server",
+        "Time between two consecutive output tokens during decode",
+        "Time to warm up the model after a cold start"
+      ],
+      "correct": 1,
+      "explain": "TTFT (time to first token) captures everything before the user sees any output: queueing, prefill compute, and first-chunk serialization. TPOT is the per-token decode latency after the first token; E2E is total latency including both.",
+      "tags": ["#metrics"]
+    },
+    {
+      "q": "Speculative decoding helps most when the draft model's token acceptance rate is high. Which combination tends to work best?",
+      "options": [
+        "A draft model from an unrelated family, aggressive sampling temperature",
+        "A draft model from the same family as the target, same tokenizer, low temperature",
+        "A draft model larger than the target model",
+        "A draft model running on CPU to free GPU memory"
+      ],
+      "correct": 1,
+      "explain": "Acceptance rate drops fast when the draft and target disagree. Same family and same tokenizer keep the draft's distribution close to the target's; low temperature narrows the target's distribution so draft tokens are more often top-k matches. Larger drafts are slower; CPU drafts add latency per draft token.",
+      "tags": ["#speculative"]
+    },
+    {
+      "q": "Which metric best describes 'useful system capacity' rather than raw throughput?",
+      "options": [
+        "RPS (requests per second, any outcome)",
+        "TPS (tokens per second, aggregate)",
+        "Goodput — requests per second that meet a latency SLO",
+        "GPU utilisation percent"
+      ],
+      "correct": 2,
+      "explain": "Goodput only counts requests that hit the agreed TTFT / TPOT / E2E SLOs. A server can push very high RPS by over-admitting and still deliver poor goodput because tail latency blows up. GPU utilisation can be high while serving nobody well.",
+      "tags": ["#metrics", "#slo"]
+    },
+    {
+      "q": "Why can't the KV cache from a 'similar-but-not-identical' prompt be reused across requests?",
+      "options": [
+        "Because each request uses a different random seed",
+        "Because K and V at position i depend on every prior token through the attention stack, so one differing token changes everything downstream",
+        "Because the cache is stored in a format that only one request can read at a time",
+        "Because the tokenizer emits different IDs for identical text"
+      ],
+      "correct": 1,
+      "explain": "K and V at each position are functions of the full prefix through self-attention. A single token divergence propagates into every subsequent K and V. That is why prefix caching works for exact shared system prompts but not for approximately similar prompts.",
+      "tags": ["#kv"]
+    },
+    {
+      "q": "On a decode-bound workload, which optimisation gives the biggest single jump in tokens per second per GPU?",
+      "options": [
+        "Doubling the model's context window",
+        "Enabling continuous batching so multiple requests share each weight read",
+        "Switching from greedy to nucleus sampling",
+        "Adding a second tokenizer thread"
+      ],
+      "correct": 1,
+      "explain": "Decode is memory bound: one weight-matrix read from HBM serves one token for one request. Continuous batching lets that same read serve N concurrent requests, so per-GPU tokens per second scale nearly linearly with batch size until compute catches up. Sampling strategy barely changes throughput; tokenizer rarely is the bottleneck.",
+      "tags": ["#batching", "#decode"]
+    },
+    {
+      "q": "A user reports P99 TTFT spiking even though mean TTFT is fine. Most likely cause in a continuous-batching server?",
+      "options": [
+        "The GPU is thermally throttling",
+        "Tokenizer initialisation is slow",
+        "Queue buildup during traffic bursts — new requests wait behind a full batch of in-flight decodes",
+        "The sampling kernel is numerically unstable"
+      ],
+      "correct": 2,
+      "explain": "Continuous batching admits on step boundaries, but if the active batch is already at max and all slots are occupied by long requests, newcomers queue. P99 captures the unlucky arrivals that land during a burst; mean stays low because most arrivals find a slot. Fix: cap max concurrent requests below true capacity, add admission control, or scale horizontally.",
+      "tags": ["#metrics", "#serving", "#slo"]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Interview — Set 1
+# Interview — Q&A
 
 Each set is a rotation of eight to ten questions covering a mix of
 concepts, debugging, and design rounds. They are the kind of

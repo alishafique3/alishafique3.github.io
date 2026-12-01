@@ -2,7 +2,7 @@
   "sets": [
     {
       "id": 1,
-      "title": "Set 1 — Foundations of Inference Serving",
+      "title": "Q&A — Foundations of Inference Serving",
       "blurb": "Prefill vs decode, the KV cache, batching, parallelism, SLOs, and one serving design round. Eight questions.",
       "cards": [
         {
